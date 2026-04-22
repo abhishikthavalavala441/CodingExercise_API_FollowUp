@@ -78,90 +78,48 @@ app.MapGet("/", () => new { status = "API is running" })
 
 app.MapGet("/db", async (IMediator mediator) =>
 {
-    try
-    {
-        var database = await mediator.Send(new GetDatabaseQuery());
-        return Results.Ok(database);
-    }
-    catch (Exception)
-    {
-        return Results.StatusCode(StatusCodes.Status500InternalServerError);
-    }
+    var database = await mediator.Send(new GetDatabaseQuery());
+    return Results.Ok(database);
 })
     .WithName("GetDatabase")
     .WithOpenApi();
 
 app.MapGet("/employees", async (IMediator mediator) =>
 {
-    try
-    {
-        var employees = await mediator.Send(new GetAllEmployeesQuery());
-        return Results.Ok(employees);
-    }
-    catch (Exception)
-    {
-        return Results.StatusCode(StatusCodes.Status500InternalServerError);
-    }
+    var employees = await mediator.Send(new GetAllEmployeesQuery());
+    return Results.Ok(employees);
 })
     .WithName("GetAllEmployees")
     .WithOpenApi();
 
 app.MapGet("/employees/total-hours", async (IMediator mediator) =>
 {
-    try
-    {
-        var totalHours = await mediator.Send(new GetTotalHoursQuery());
-        return Results.Ok(totalHours);
-    }
-    catch (Exception)
-    {
-        return Results.StatusCode(StatusCodes.Status500InternalServerError);
-    }
+    var totalHours = await mediator.Send(new GetTotalHoursQuery());
+    return Results.Ok(totalHours);
 })
     .WithName("GetTotalHours")
     .WithOpenApi();
 
 app.MapGet("/employees/total-cost", async (IMediator mediator) =>
 {
-    try
-    {
-        var totalCost = await mediator.Send(new GetTotalCostQuery());
-        return Results.Ok(totalCost);
-    }
-    catch (Exception)
-    {
-        return Results.StatusCode(StatusCodes.Status500InternalServerError);
-    }
+    var totalCost = await mediator.Send(new GetTotalCostQuery());
+    return Results.Ok(totalCost);
 })
     .WithName("GetTotalCost")
     .WithOpenApi();
 
 app.MapGet("/employees/{id}", async (IMediator mediator, int id) =>
 {
-    try
-    {
-        var employee = await mediator.Send(new GetEmployeeByIdQuery(id));
-        return Results.Ok(employee);
-    }
-    catch (Exception)
-    {
-        return Results.StatusCode(StatusCodes.Status500InternalServerError);
-    }
+    var employee = await mediator.Send(new GetEmployeeByIdQuery(id));
+    return Results.Ok(employee);
 })
     .WithName("GetEmployeeById")
     .WithOpenApi();
 
 app.MapPost("/employees", async (IMediator mediator, CreateEmployeeCommand employee) =>
 {
-    try
-    {
-        var createdEmployee = await mediator.Send(employee);
-        return Results.Created($"/employees/{createdEmployee.Id}", createdEmployee);
-    }
-    catch (Exception)
-    {
-        return Results.StatusCode(StatusCodes.Status500InternalServerError);
-    }
+    var createdEmployee = await mediator.Send(employee);
+    return Results.Created($"/employees/{createdEmployee.Id}", createdEmployee);
 })
     .WithName("CreateEmployee")
     .WithOpenApi();

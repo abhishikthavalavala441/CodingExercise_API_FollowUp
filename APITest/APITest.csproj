@@ -15,7 +15,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Features/Employees/CreateEmployee/" />
     <Folder Include="Features/Employees/DeleteEmployee/" />
     <Folder Include="Features/Employees/GetByID/" />
     <Folder Include="Features/Employees/UpdateEmployee/" />
