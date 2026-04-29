@@ -1,23 +1,34 @@
 using D20Tek.LowDb;
+using FluentValidation;
 using MediatR;
 using APITest.Features.Database.Queries;
-using APITest.Models;
-using APITest.Services;
 using APITest.Features.Employees.GetAll;
 using APITest.Features.Employees.GetById;
-using Microsoft.VisualBasic;
 using APITest.Features.Employees.CreateEmployee;
 using APITest.Features.Employees.UpdateEmployee;
 using APITest.Features.Employees.DeleteEmployee;
+using APITest.Features.Common.Behaviors;
+using APITest.Models;
+using APITest.Services;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services
+// Register MediatR — scans this assembly for all CQRS query/command handlers
 builder.Services.AddMediatR(typeof(Program).Assembly);
+
+// Register AutoMapper — adds the employee mapping profile via the configuration action
+builder.Services.AddAutoMapper(cfg => cfg.AddProfile<APITest.Features.Employees.Mappings.EmployeeMappingProfile>());
+
+// Register all FluentValidation validators found in this assembly
+builder.Services.AddValidatorsFromAssemblyContaining<Program>();
+
+// Register the validation pipeline — automatically validates every MediatR request before its handler runs
+builder.Services.AddTransient(typeof(IPipelineBehavior<,>), typeof(ValidationBehavior<,>));
+
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
-// Initialize LowDB
+// Initialize LowDB with the JSON file as the data store
 var dbFilePath = Path.GetFullPath(Path.Combine(builder.Environment.ContentRootPath, "..", "sample-db.json"));
 var db = LowDbFactory.CreateLowDb<SampleDatabase>(b => b.UseFileDatabase(dbFilePath));
 
@@ -32,12 +43,20 @@ if (app.Environment.IsDevelopment())
     app.UseSwaggerUI();
 }
 
-// Global exception handler middleware
+// Global exception handler — maps known exception types to appropriate HTTP status codes
 app.Use(async (context, next) =>
 {
     try
     {
         await next(context);
+    }
+    catch (FluentValidation.ValidationException ex)
+    {
+        // Collect all field-level validation error messages from FluentValidation
+        context.Response.StatusCode = StatusCodes.Status400BadRequest;
+        context.Response.ContentType = "application/json";
+        var errors = ex.Errors.Select(e => e.ErrorMessage).ToList();
+        await context.Response.WriteAsJsonAsync(new { errors });
     }
     catch (ArgumentNullException ex)
     {
@@ -71,11 +90,12 @@ app.Use(async (context, next) =>
     }
 });
 
-// Endpoints - Queries
+// Health check
 app.MapGet("/", () => new { status = "API is running" })
     .WithName("GetStatus")
     .WithOpenApi();
 
+// Returns the raw database contents
 app.MapGet("/db", async (IMediator mediator) =>
 {
     var database = await mediator.Send(new GetDatabaseQuery());
@@ -84,6 +104,7 @@ app.MapGet("/db", async (IMediator mediator) =>
     .WithName("GetDatabase")
     .WithOpenApi();
 
+// Get all employees
 app.MapGet("/employees", async (IMediator mediator) =>
 {
     var employees = await mediator.Send(new GetAllEmployeesQuery());
@@ -92,6 +113,7 @@ app.MapGet("/employees", async (IMediator mediator) =>
     .WithName("GetAllEmployees")
     .WithOpenApi();
 
+// Get the sum of hours across all employees
 app.MapGet("/employees/total-hours", async (IMediator mediator) =>
 {
     var totalHours = await mediator.Send(new GetTotalHoursQuery());
@@ -100,6 +122,7 @@ app.MapGet("/employees/total-hours", async (IMediator mediator) =>
     .WithName("GetTotalHours")
     .WithOpenApi();
 
+// Get the total payroll cost across all employees (hours × rate)
 app.MapGet("/employees/total-cost", async (IMediator mediator) =>
 {
     var totalCost = await mediator.Send(new GetTotalCostQuery());
@@ -108,6 +131,7 @@ app.MapGet("/employees/total-cost", async (IMediator mediator) =>
     .WithName("GetTotalCost")
     .WithOpenApi();
 
+// Get a single employee by their ID
 app.MapGet("/employees/{id}", async (IMediator mediator, int id) =>
 {
     var employee = await mediator.Send(new GetEmployeeByIdQuery(id));
@@ -116,14 +140,16 @@ app.MapGet("/employees/{id}", async (IMediator mediator, int id) =>
     .WithName("GetEmployeeById")
     .WithOpenApi();
 
-app.MapPost("/employees", async (IMediator mediator, CreateEmployeeCommand employee) =>
+// Create a new employee — body is validated by CreateEmployeeCommandValidator before the handler runs
+app.MapPost("/employees", async (IMediator mediator, CreateEmployeeDto employeeDto) =>
 {
-    var createdEmployee = await mediator.Send(employee);
+    var createdEmployee = await mediator.Send(new CreateEmployeeCommand(employeeDto));
     return Results.Created($"/employees/{createdEmployee.Id}", createdEmployee);
 })
     .WithName("CreateEmployee")
     .WithOpenApi();
 
+// Update an existing employee by ID — body is validated by UpdateEmployeeCommandValidator before the handler runs
 app.MapPut("/employees/{id}", async (IMediator mediator, int id, UpdateEmployeeDto employeeDto) =>
 {
     var command = new UpdateEmployeeCommand(id, employeeDto);
@@ -133,6 +159,7 @@ app.MapPut("/employees/{id}", async (IMediator mediator, int id, UpdateEmployeeD
     .WithName("UpdateEmployee")
     .WithOpenApi();
 
+// Delete an employee by ID
 app.MapDelete("/employees/{id}", async (IMediator mediator, int id) =>
 {
     var command = new DeleteEmployeeCommand(id);
@@ -142,6 +169,6 @@ app.MapDelete("/employees/{id}", async (IMediator mediator, int id) =>
     .WithName("DeleteEmployee")
     .WithOpenApi();
 
-
 app.Run();
 
+public partial class Program { }

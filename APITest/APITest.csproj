@@ -7,6 +7,8 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="AutoMapper" Version="16.1.1" />
+    <PackageReference Include="FluentValidation.AspNetCore" Version="11.3.1" />
     <PackageReference Include="LowDb.Net" Version="1.3.3" />
     <PackageReference Include="MediatR" Version="11.1.0" />
     <PackageReference Include="MediatR.Extensions.Microsoft.DependencyInjection" Version="11.1.0" />
@@ -15,9 +17,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Features/Employees/DeleteEmployee/" />
-    <Folder Include="Features/Employees/GetByID/" />
-    <Folder Include="Features/Employees/UpdateEmployee/" />
+    <Folder Include="Features/Employees/Commands/" />
+      <Folder Include="Features/Employees/Queries/" />
   </ItemGroup>
 
 </Project>
